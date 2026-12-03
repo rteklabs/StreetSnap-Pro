@@ -1,4 +1,4 @@
-# StreetSnap Pro 0.1.3
+# StreetSnap Pro 0.1.4
 
 Lightweight MV3 extension for desktop Opera/Chrome. Live URL-reported heading, share link, optional authorized native screenshot with best-effort DOM control hiding. No runtime dependencies, no remote services.
 
@@ -14,3 +14,5 @@ Extract or clone, open `opera://extensions` or `chrome://extensions`, enable Dev
 Clone the public repository or download its source ZIP. For an existing clone, run `git pull --ff-only origin main`, reload the extension in the browser extensions page, refresh Google Maps and click the toolbar icon again. v0.1.2 supports variable numeric panorama URL tokens with POV fields (including observed `45a` and `46a`) and reports activation errors in the action tooltip and service worker console. A `!` badge indicates an activation error; pin and hover the icon for details. A `MAP` badge indicates the toolbar was injected on a non-panorama Maps page. Live capture remains unverified. No store release yet.
 
 v0.1.3 moves the toolbar below Google Maps' top controls, adds conservative viewport-sized canvas recognition, and adds Settings > Copy diagnostics for scene/credit/control counts without location or imagery. Edge toolbar is confirmed by owner; capture and Opera activation still require live validation.
+
+v0.1.4: actual Edge download confirmed but clean capture failed. Updated consumer Maps control selectors and added temporary visual-only Preview clean view. Collapse the native left Maps sidebar before capture; no save for split layouts or zero recognized removable controls. Attribution remains protected; inspect actual saved output and use diagnostics for remaining controls.
