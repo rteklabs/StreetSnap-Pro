@@ -1,4 +1,4 @@
-# StreetSnap Pro 0.1.0
+# StreetSnap Pro 0.1.1
 
 Lightweight MV3 extension for desktop Opera/Chrome. Live URL-reported heading, share link, optional authorized native screenshot with best-effort DOM control hiding. No runtime dependencies, no remote services.
 
@@ -10,14 +10,5 @@ Extract or clone, open `opera://extensions` or `chrome://extensions`, enable Dev
 ## Development
 `node --test tests/*.test.cjs` runs pure and mocked worker tests. `tests/browser_test.py` is an optional synthetic Chromium test; real browser launch was not completed in the authoring environment. Live consumer Maps DOM and Opera compatibility remain unverified. See [AGENTS.md](AGENTS.md) for architecture, maintenance, storage paths, permissions, policy, limits and release checklist.
 
-## GitHub
-After extracting, use a terminal in this directory. With GitHub CLI installed and authenticated:
-
-```powershell
-git init -b main
-git add .
-git commit -m "Initial StreetSnap Pro MVP"
-gh repo create rteklabs/StreetSnap-Pro --private --source=. --remote=origin --push
-```
-
-If you prefer GitHub web, create an empty private repository named StreetSnap-Pro, then run `git remote add origin https://github.com/rteklabs/StreetSnap-Pro.git` and `git push -u origin main` after the commit. Do not overwrite an existing repository. The source package is not yet published.
+## Updates
+Clone the public repository or download its source ZIP. For an existing clone, run `git pull --ff-only origin main`, reload the extension in the browser extensions page, refresh Google Maps and click the toolbar icon again. v0.1.1 adds detection of the observed `45a` Street View URL variant. Live capture remains unverified. No store release yet.

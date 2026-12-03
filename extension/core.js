@@ -11,7 +11,8 @@
   }
   function parse(raw) {
     const u = new URL(raw); const segment = u.pathname.match(/\/@([^/]+)/)?.[1] || '';
-    const parts = segment.split(','); const panoPath = parts.includes('3a');
+    const parts = segment.split(','); // Consumer Maps can use 45a as well as 3a for panoramas. Require POV fields for 45a.
+    const panoPath = parts.includes('3a') || (parts[2] === '45a' && parts.some(v => /^\d+(?:\.\d+)?y$/.test(v)) && parts.some(v => /^-?\d+(?:\.\d+)?[ht]$/.test(v)));
     const panoQuery = u.searchParams.get('map_action') === 'pano';
     let heading = null, coords = null;
     if (panoPath) { const h = parts.find(v => /^-?\d+(?:\.\d+)?h$/.test(v)); if (h) heading = normalize(Number(h.slice(0,-1))); coords = parts.slice(0,2); }
