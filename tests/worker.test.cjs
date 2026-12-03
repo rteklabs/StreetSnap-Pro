@@ -12,3 +12,15 @@ test('changed tab discards captured bytes',async()=>{const h=harness({changed:tr
 test('expired transaction prevents download',async()=>{const h=harness({ack:false});assert.equal((await h.request()).ok,false);assert.deepEqual(h.calls,['capture','restore']);});
 test('capture API error restores without download',async()=>{const h=harness({fail:true});assert.equal((await h.request()).ok,false);assert.deepEqual(h.calls,['capture','restore']);});
 test('untrusted sender rejected',async()=>{const h=harness();assert.equal((await h.request({id:'other'})).ok,false);assert.deepEqual(h.calls,[]);});
+
+function activationHarness({failFile,probeRoot=true}={}){
+ let click;const calls=[],badges=[],titles=[];const logs=[];
+ const chrome={action:{onClicked:{addListener(fn){click=fn;}},setBadgeText:async x=>badges.push(x.text),setTitle:async x=>titles.push(x.title)},runtime:{onMessage:{addListener(){}}},scripting:{executeScript:async opts=>{if(opts.files){calls.push(opts.files[0]);if(opts.files[0]===failFile)throw Error('denied');return [];}calls.push('probe');return [{result:calls.includes('content.js')?{url,root:probeRoot}:url}];}}};
+ const context=vm.createContext({chrome,URL,Date,console:{error:(...args)=>logs.push(args)}});
+ context.importScripts=file=>vm.runInContext(fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'),context);
+ context.importScripts('worker.js');return {click,calls,badges,titles,logs};
+}
+test('activation handles omitted tab URL and injects scripts in order',async()=>{const h=activationHarness();await h.click({id:1});assert.deepEqual(h.calls,['probe','core.js','adapter.js','content.js','probe']);assert.deepEqual(h.badges,['']);assert.match(h.titles[0],/toolbar injected/);});
+test('activation reports the exact failing injection stage',async()=>{const h=activationHarness({failFile:'adapter.js'});await h.click({id:1,url});assert.deepEqual(h.calls,['core.js','adapter.js']);assert.deepEqual(h.badges,['!']);assert.match(h.titles[0],/injecting adapter.js: denied/);assert.equal(h.logs.length,1);});
+test('activation rejects missing toolbar root',async()=>{const h=activationHarness({probeRoot:false});await h.click({id:1,url});assert.deepEqual(h.badges,['!']);assert.match(h.titles[0],/Toolbar root was not created/);});
+test('activation does not inject into known non Maps URL',async()=>{const h=activationHarness();await h.click({id:1,url:'https://example.com/'});assert.deepEqual(h.calls,[]);assert.deepEqual(h.badges,['!']);});

@@ -1,4 +1,4 @@
-# StreetSnap Pro 0.1.1
+# StreetSnap Pro 0.1.2
 
 Lightweight MV3 extension for desktop Opera/Chrome. Live URL-reported heading, share link, optional authorized native screenshot with best-effort DOM control hiding. No runtime dependencies, no remote services.
 
@@ -11,4 +11,4 @@ Extract or clone, open `opera://extensions` or `chrome://extensions`, enable Dev
 `node --test tests/*.test.cjs` runs pure and mocked worker tests. `tests/browser_test.py` is an optional synthetic Chromium test; real browser launch was not completed in the authoring environment. Live consumer Maps DOM and Opera compatibility remain unverified. See [AGENTS.md](AGENTS.md) for architecture, maintenance, storage paths, permissions, policy, limits and release checklist.
 
 ## Updates
-Clone the public repository or download its source ZIP. For an existing clone, run `git pull --ff-only origin main`, reload the extension in the browser extensions page, refresh Google Maps and click the toolbar icon again. v0.1.1 adds detection of the observed `45a` Street View URL variant. Live capture remains unverified. No store release yet.
+Clone the public repository or download its source ZIP. For an existing clone, run `git pull --ff-only origin main`, reload the extension in the browser extensions page, refresh Google Maps and click the toolbar icon again. v0.1.2 supports variable numeric panorama URL tokens with POV fields (including observed `45a` and `46a`) and reports activation errors in the action tooltip and service worker console. A `!` badge indicates an activation error; pin and hover the icon for details. A `MAP` badge indicates the toolbar was injected on a non-panorama Maps page. Live capture remains unverified. No store release yet.

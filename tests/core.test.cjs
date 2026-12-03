@@ -12,3 +12,5 @@ test('settings validate and default authorization off',()=>{assert.deepEqual(C.s
 
 test('45a consumer Street View variant observed in Opera',()=>{const u='https://www.google.com/maps/@3.1,101.6,45a,75y,210.94h,90t/data=!3m7!1e1';assert.equal(C.mapsURL(u),true);const p=C.parse(u);assert.equal(p.pano,true);assert.ok(Math.abs(p.heading-210.94)<1e-9);assert.deepEqual(p.coords,[3.1,101.6]);assert.equal(C.headingLabel(p.heading),'211° SW');});
 test('45a without panorama POV fields is not recognized',()=>{assert.equal(C.parse('https://www.google.com/maps/@3,101,45a,15z').pano,false);assert.equal(C.parse('https://www.google.com/maps/@3,101,45a,75y').pano,false);});
+
+test('46a and other numeric panorama variants with POV',()=>{for(const a of ['46a','47a','99a']){const p=C.parse('https://www.google.com/maps/@3.1,101.6,'+a+',75y,296.94h,85.8t');assert.equal(p.pano,true);assert.equal(C.headingLabel(p.heading),'297° NW');}assert.equal(C.parse('https://www.google.com/maps/@3,101,46a,15z').pano,false);assert.equal(C.parse('https://www.google.com/maps/@3,101,46a,75y').pano,false);});

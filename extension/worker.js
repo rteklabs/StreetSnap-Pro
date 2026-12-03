@@ -1,13 +1,37 @@
 importScripts('core.js');
 const C=globalThis.StreetSnapCore;
 const pending=new Set();
-chrome.action.onClicked.addListener(async tab=>{
+async function activate(tab){
+  if(!Number.isInteger(tab?.id))return;
+  let stage='checking page';
   try{
-    if(!tab.id || !C.mapsURL(tab.url))throw Error('Open Google Maps first.');
-    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['core.js','adapter.js','content.js']});
-    await chrome.action.setBadgeText({tabId:tab.id,text:''});
-  }catch(e){if(tab.id){await chrome.action.setBadgeText({tabId:tab.id,text:'!'});await chrome.action.setTitle({tabId:tab.id,title:String(e.message||e)});}}
-});
+    // Some Chromium variants may omit tab.url in the action event. Use a
+    // user-initiated, activeTab-scoped probe only when that field is missing.
+    let url=tab.url;
+    if(!url){
+      stage='reading current page URL';
+      const result=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>location.href});
+      url=result?.[0]?.result;
+    }
+    if(!C.mapsURL(url))throw Error('Open Google Maps first.');
+    for(const file of ['core.js','adapter.js','content.js']){
+      stage='injecting '+file;
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:[file]});
+    }
+    stage='verifying toolbar';
+    const result=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>({url:location.href,root:!!document.getElementById('streetsnap-pro-root')})});
+    const probe=result?.[0]?.result;
+    if(!probe?.root)throw Error('Toolbar root was not created.');
+    const pano=C.parse(probe.url).pano;
+    await chrome.action.setBadgeText({tabId:tab.id,text:pano?'':'MAP'});
+    await chrome.action.setTitle({tabId:tab.id,title:pano?'StreetSnap Pro — toolbar injected':'StreetSnap Pro — enter Street View; toolbar will appear'});
+  }catch(e){
+    const message='StreetSnap Pro: '+stage+': '+String(e.message||e);
+    console.error(message);
+    try{await chrome.action.setBadgeText({tabId:tab.id,text:'!'});await chrome.action.setTitle({tabId:tab.id,title:message});}catch(err){console.error('StreetSnap Pro: badge/title update failed',err);}
+  }
+}
+chrome.action.onClicked.addListener(activate);
 async function active(tab){ const [a]=await chrome.tabs.query({active:true,windowId:tab.windowId}); const win=await chrome.windows.get(tab.windowId); return a?.id===tab.id && win.focused; }
 async function capture(msg,sender){
   const t=sender.tab;
