@@ -31,3 +31,29 @@ Google's consumer Street View guidelines prohibit screenshots and offline copies
 - https://developers.google.com/maps/documentation/javascript/streetview (public API for panoramas you own, not consumer Maps)
 - https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view
 - https://help.opera.com/en/extensions/content-scripts/
+
+## Product direction and release roadmap (2026-12-03)
+Owner decision: StreetSnap Pro is a free, public, MIT-licensed open-source project under RtekLabs. No subscriptions, ads, mandatory accounts, tracking, remote services or paid feature gates. Keep the extension small and dependency-free at runtime. Public source repository already exists; GitHub Actions unit tests passed for the initial MVP. This does not establish real-browser compatibility. No stable release or store submission yet.
+
+### Immediate priority — validate v0.1.0 locally
+- Owner must first try the actual extension in Opera using Load unpacked; use Chrome and Edge for subsequent cross-browser validation. Developer mode is acceptable for development only; it is not the intended end-user installation flow.
+- Pull main, select the extension directory in the browser extensions page, pin the icon, enter Street View and activate it. Verify toolbar visibility, heading changes, settings persistence and link copying first.
+- For captures, use synthetic/owned or independently authorized imagery as appropriate; ordinary Google Street View screenshots are restricted. Inspect the downloaded image, pixel dimensions, attribution, remaining graphics, both compass settings and both formats. Record exact browser/version, URL pattern (redact sensitive coordinates when sharing), visible controls and errors. Verify restoration on success and failure. Do not call the capture clean if any unwanted UI remains.
+- Resolve actual user-reported defects before polishing or preparing public listings. Maintain conservative attribution safeguards and report unsupported graphics-layer restrictions. Do not broaden permissions simply to simplify installation.
+
+### Proposed milestones (adjust to actual testing results)
+- v0.1.x: live validation, DOM selector and compass fixes, error diagnostics, genuine native capture/restoration tests; verify Chromium variants. Bump manifest version for shipped code changes.
+- v0.2.x: public beta via GitHub Releases after acceptance testing and permitted-use review. Include changelog, installation guide, limitations and a versioned installable ZIP. No stable/clean-capture claims without evidence.
+- v0.3.x: store submission preparation and review; only submit after functionality, policy and intended imagery-use rights are resolved. Prefer Chrome Web Store first, then Edge Add-ons and Opera Add-ons. Chrome store may also serve compatible Chromium browsers; confirm actual install behavior in each.
+- v1.0.0: stable release only after supported browser tests and appropriate store approvals. Maintain compatibility and regression tests thereafter.
+
+### Intended end-user installation
+One-click Add to Chrome / Get / Add to Opera through official stores, with browser-managed automatic updates. No Developer mode, unpacking, custom installer, forced policy installation or sideloading workaround for ordinary users. Retain GitHub source and developer installation instructions as an alternative. Store installation does not remove the initial toolbar activation needed by activeTab.
+
+### Publishing preparation (future work, not authorization to publish)
+- Publisher identity: RtekLabs. Owner to register developer accounts and accept publisher terms. Verify current fees, verification requirements and policies when preparing submissions. Official dashboards: https://chrome.google.com/webstore/devconsole ; https://partner.microsoft.com/dashboard ; https://addons.opera.com/developer/ .
+- Prepare a release ZIP with manifest.json directly at archive root, containing only required extension runtime files and icons (include applicable license notices); exclude tests, source-control metadata, temporary outputs, credentials and developer-only manifests. Automate reproducible packaging in GitHub Actions, versioned release artifacts and checksums; validate manifest, permissions, package contents and version consistency. Keep signing keys/API tokens out of source; only use scoped secrets if later needed. Do not automate submission or publishing without owner approval.
+- Prepare public README, changelog, privacy policy, support/issue links, listing copy, permission justifications, store-sized icons and promotional screenshots using synthetic or otherwise permitted imagery. Disclose local storage preferences, coordinate-bearing downloads, no network upload/analytics, and known limitations. Verify privacy disclosures against actual code before every submission.
+- Review Google Maps imagery restrictions and store policies; MIT covers the extension code only, not third-party imagery. Retaining attribution or acknowledging a setting does not grant screenshot rights. If permitted use cannot be established for public distribution, revise the feature scope (e.g. compass and official links, capture on independently permitted sources) before submission. Do not market unrestricted Google Street View capture.
+- Add official store installation links to README only after listings are approved and accessible. Keep GitHub Releases and the store versions synchronized. No release dates promised.
+- This roadmap is documentation only: no store registration, release publication, permission change or implementation change was authorized by the owner at this stage.
