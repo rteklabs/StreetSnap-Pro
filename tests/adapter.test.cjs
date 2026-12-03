@@ -24,3 +24,20 @@ test('consumer UI identifiers are selected individually, credits protected',()=>
 });
 test('split layout can pass discovery but cannot pass full-tab capture',()=>{const c=element({left:190,width:810}),a=harness([c]);assert.equal(a.coversViewport(c),true);assert.equal(a.fillsTab(c),false);});
 test('large side panel is detected even when canvas spans viewport',()=>{const c=element(),p=element({width:240,height:800});const a=harness([c],[],{'#pane, #searchbox, #omnibox-container, [role="main"], .widget-pane':[p]});assert.equal(a.fillsTab(c),true);assert.equal(a.largeSidePanels(c).length,1);});
+
+test('full application Google Maps accessible label is not treated as logo',()=>{
+ const c=element(),wrapper=element(),credit=element({width:120,height:20}),share=element({width:90,height:40});
+ wrapper.contains=e=>e===c||e===share||e===credit;
+ const a=harness([c],[credit],{'[aria-label="Google Maps"]':[wrapper],'[aria-label="Share"]':[share]});
+ const p=a.plan(c);assert.equal(p.credits.length,1);assert.ok(p.hide.includes(share));assert.ok(!p.credits.includes(wrapper));
+});
+test('compact Google Maps logo remains protected',()=>{
+ const c=element(),logo=element({width:110,height:25}),share=element({width:90,height:40});
+ const a=harness([c],[],{'[aria-label="Google Maps"]':[logo],'[aria-label="Share"]':[share,logo]});
+ const p=a.plan(c);assert.ok(p.credits.includes(logo));assert.ok(p.blocked.includes(logo));assert.ok(p.hide.includes(share));assert.equal(p.protection(logo)[0],'credit 0 itself');
+});
+test('genuine attribution container still blocks removal of children',()=>{
+ const c=element(),credit=element({width:300,height:50}),zoom=element({width:30,height:30});credit.contains=e=>e===zoom;
+ const a=harness([c],[credit],{'[aria-label="Zoom in"]':[zoom]});const p=a.plan(c);
+ assert.ok(p.blocked.includes(zoom));assert.equal(p.protection(zoom)[0],'inside credit 0');
+});

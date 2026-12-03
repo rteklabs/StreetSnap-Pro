@@ -1,4 +1,4 @@
-# StreetSnap Pro 0.1.4
+# StreetSnap Pro 0.1.5
 
 Lightweight MV3 extension for desktop Opera/Chrome. Live URL-reported heading, share link, optional authorized native screenshot with best-effort DOM control hiding. No runtime dependencies, no remote services.
 
@@ -16,3 +16,5 @@ Clone the public repository or download its source ZIP. For an existing clone, r
 v0.1.3 moves the toolbar below Google Maps' top controls, adds conservative viewport-sized canvas recognition, and adds Settings > Copy diagnostics for scene/credit/control counts without location or imagery. Edge toolbar is confirmed by owner; capture and Opera activation still require live validation.
 
 v0.1.4: actual Edge download confirmed but clean capture failed. Updated consumer Maps control selectors and added temporary visual-only Preview clean view. Collapse the native left Maps sidebar before capture; no save for split layouts or zero recognized removable controls. Attribution remains protected; inspect actual saved output and use diagnostics for remaining controls.
+
+v0.1.5 refines generic Google Maps branding detection and adds per-element protection reasons and read-only overlay structure to Copy diagnostics. Actual clean capture remains unverified.

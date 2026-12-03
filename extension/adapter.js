@@ -1,7 +1,7 @@
 /* Consumer Maps DOM is undocumented. Keep candidate selectors isolated here. */
 (() => {
-  const selectors = ['#titlecard','#image-header','#omnibox-container','#minimap','#zoom','#compass','#runway','#runway-expand-button','#play','.widget-image-header-close','.app-viewcard-strip','.widget-pane-toggle-button-container','.top-center-stack','[aria-label="Share"]','[aria-label="Close Street View"]','[aria-label="Previous image"]','[aria-label="Next image"]','#searchbox','#searchbox-container','.searchbox','.app-viewcard','.scene-footer-container','.widget-compass','.widget-zoom','.widget-minimap','.widget-expand-button','.widget-pane-toggle-button','.scene-exit-button','.scene-exit','.widget-scene-navigation','.widget-scene-navigation-arrow','.widget-scene-navigation-button','.widget-scene-street-name','.widget-scene-road-label','.app-horizontal-widget-holder','.app-vertical-widget-holder','.widget-settings-button','.widget-layer-button','.widget-layer-control','[aria-label="Exit Street View"]','[aria-label="Zoom in"]','[aria-label="Zoom out"]','[aria-label="Rotate view"]','[aria-label="Minimap"]'];
-  const attributionSelectors=['#watermark','#imagery-attribution','[id*="copyright" i]','[id*="attribution" i]','.widget-legal','.widget-legal-notice','.widget-legal-container','.widget-watermark','.widget-imagery-attribution','.scene-footer','.scene-footer-copyright','[class*="attribution" i]','[class*="copyright" i]','[class*="watermark" i]','[aria-label*="copyright" i]','[aria-label="Google Maps"]','img[alt="Google"]','img[alt="Google Maps"]'];
+  const selectors = ['[role="search"]','form:has(input[aria-label="Search Google Maps"])','[aria-label="Close Street View"]','[aria-label="Exit Street View"]','[aria-label="Back"]','[aria-label="See more dates"]','[aria-label="Show imagery"]','[aria-label="Show map"]','[aria-label="Hide map"]','[aria-label="Expand map"]','[aria-label="Collapse map"]','[aria-label="Show satellite imagery"]','#titlecard','#image-header','#omnibox-container','#minimap','#zoom','#compass','#runway','#runway-expand-button','#play','.widget-image-header-close','.app-viewcard-strip','.widget-pane-toggle-button-container','.top-center-stack','[aria-label="Share"]','[aria-label="Close Street View"]','[aria-label="Previous image"]','[aria-label="Next image"]','#searchbox','#searchbox-container','.searchbox','.app-viewcard','.scene-footer-container','.widget-compass','.widget-zoom','.widget-minimap','.widget-expand-button','.widget-pane-toggle-button','.scene-exit-button','.scene-exit','.widget-scene-navigation','.widget-scene-navigation-arrow','.widget-scene-navigation-button','.widget-scene-street-name','.widget-scene-road-label','.app-horizontal-widget-holder','.app-vertical-widget-holder','.widget-settings-button','.widget-layer-button','.widget-layer-control','[aria-label="Exit Street View"]','[aria-label="Zoom in"]','[aria-label="Zoom out"]','[aria-label="Rotate view"]','[aria-label="Minimap"]'];
+  const attributionSelectors=['#watermark','#imagery-attribution','[id*="copyright" i]','[id*="attribution" i]','.widget-legal','.widget-legal-notice','.widget-legal-container','.widget-watermark','.widget-imagery-attribution','.scene-footer','.scene-footer-copyright','[class*="attribution" i]','[class*="copyright" i]','[class*="watermark" i]','[aria-label*="copyright" i]','img[alt="Google"]','img[alt="Google Maps"]'];
   function visible(el){ if(!el?.isConnected)return false; const r=el.getBoundingClientRect(), s=getComputedStyle(el); return r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight&&s.visibility==='visible'&&s.display!=='none'&&Number(s.opacity)!==0; }
   // Prefer known selectors; fall back only to an unambiguous viewport-sized
   // canvas on a recognized panorama page. No canvas reads or renderer hooks.
@@ -38,16 +38,60 @@
     if(all.length>1)return null;
     return known.length===1?known[0]:null;
   }
+  // Structural diagnostics only: no page text, URLs, data attributes, field
+  // values, screenshots, location, HTML or browsing history.
+  const safeNames=new Set(['Google Maps','Search Google Maps','Share','Zoom in','Zoom out','Back','Close','Exit Street View','Close Street View','See more dates','Minimap','Rotate view','Previous image','Next image','Show map','Hide map','Expand map','Collapse map']);
+  function describe(e){
+    const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+    const tokens=v=>String(v||'').split(/\s+/).filter(x=>/^[A-Za-z_][A-Za-z0-9_-]{0,79}$/.test(x)).slice(0,8);
+    const label=e.getAttribute?.('aria-label');
+    return {tag:e.tagName?.toLowerCase()||'',id:tokens(e.id)[0]||'',classes:tokens(e.getAttribute?.('class')),role:tokens(e.getAttribute?.('role'))[0]||'',
+      label:safeNames.has(label)?label:label?'(other label)':'',rect:[r.left,r.top,r.width,r.height].map(Math.round),
+      position:s.position||'',zIndex:s.zIndex||''};
+  }
+  function ancestry(e,limit=5){
+    const result=[];for(let p=e;p&&result.length<limit;p=p.parentElement)result.push(describe(p));return result;
+  }
+  function overlayInventory(canvas){
+    // Sample points around the viewport where native UI normally appears.
+    // elementsFromPoint is read-only, and stops at the scene; no arbitrary hiding.
+    if(!document.elementsFromPoint)return [];
+    const samples=[],seen=new Set();
+    const xs=[.025,.08,.18,.25,.5,.75,.86,.94,.975];
+    const ys=[.025,.07,.13,.2,.35,.5,.7,.82,.91,.965];
+    for(const y of ys)for(const x of xs){
+      for(const e of document.elementsFromPoint(innerWidth*x,innerHeight*y)){
+        if(e===canvas||e.contains(canvas))break;
+        if(e.id==='streetsnap-pro-root'||e.closest?.('#streetsnap-pro-root')||!visible(e))continue;
+        if(seen.has(e))continue;seen.add(e);
+        if(samples.length<65)samples.push({hit:[Math.round(innerWidth*x),Math.round(innerHeight*y)],path:ancestry(e,4)});
+      }
+    }
+    return samples;
+  }
   function diagnostics(){
     const canvases=[...document.querySelectorAll('canvas')];
-    const s=scene();
+    const s=scene(),p=s?plan(s):null;
     return {viewport:{width:innerWidth,height:innerHeight},canvasCount:canvases.length,
       canvases:canvases.slice(0,20).map(e=>{const r=e.getBoundingClientRect();return {width:Math.round(r.width),height:Math.round(r.height),visible:visible(e),coversViewport:coversViewport(e),known:e.matches(sceneSelectors)};}),
       sceneRecognized:!!s,creditCount:attribution().length,
-      fillsTab:!!s&&fillsTab(s),sidePanelCount:s?largeSidePanels(s).length:null,controls:s?{hide:plan(s).hide.length,protected:plan(s).blocked.length,matched:plan(s).matched}:null};
+      fillsTab:!!s&&fillsTab(s),sidePanelCount:s?largeSidePanels(s).length:null,controls:p?{hide:p.hide.length,protected:p.blocked.length,matched:p.matched,blockedDetails:p.blocked.map(e=>({element:describe(e),reasons:p.protection(e)})),hideDetails:p.hide.map(describe)}:null,
+      credits:p?p.credits.map(e=>({element:describe(e),containsScene:e===s||e.contains(s)})):[],
+      broadGoogleMapsLabels:[...document.querySelectorAll('[aria-label="Google Maps"]')].filter(visible).map(e=>({element:describe(e),keptAsBrand:compactBrand(e,s)})),
+      overlayInventory:s?overlayInventory(s):[]};
   }
-  function attribution(){
+  // The accessible name "Google Maps" can describe the entire application.
+  // Only treat it as a logo candidate when it is a compact, independent node.
+  function compactBrand(el,canvas){
+    const r=el.getBoundingClientRect();
+    return visible(el)&&r.width<=Math.min(innerWidth*.25,300)&&r.height<=80
+      && (!canvas||el!==canvas&&!el.contains(canvas)&&!canvas.contains(el))
+      && !el.querySelector?.('button,input,[role="button"],[role="search"],canvas');
+  }
+  function attribution(canvas=scene()){
+
     const nodes=new Set(document.querySelectorAll(attributionSelectors.join(',')));
+    for(const e of document.querySelectorAll('[aria-label="Google Maps"]'))if(compactBrand(e,canvas))nodes.add(e);
     // Preserve small visible text nodes containing actual credit, not broad page containers.
     for(const e of document.querySelectorAll('span,a,div,small')) {
       if(e.childElementCount===0 && /(?:©|copyright|imagery\s*(?:by|from)|image\s*(?:credit|capture)|^\s*Google Maps\s*$)/i.test(e.textContent||'') && (e.textContent||'').trim().length<240 && visible(e))nodes.add(e);
@@ -55,8 +99,19 @@
     return [...nodes].filter(visible);
   }
   function plan(canvas){
-    const credits=attribution();
-    const isProtected=e=>e===canvas||e.contains(canvas)||canvas.contains(e)||credits.some(a=>a===e||e.contains(a)||a.contains(e));
+    const credits=attribution(canvas);
+    function protection(e){
+      const reasons=[];
+      if(e===canvas||e.contains(canvas)||canvas.contains(e))reasons.push('scene');
+      for(let i=0;i<credits.length;i++){
+        const a=credits[i];
+        if(a===e)reasons.push('credit '+i+' itself');
+        else if(e.contains(a))reasons.push('contains credit '+i);
+        else if(a.contains(e))reasons.push('inside credit '+i);
+      }
+      return reasons;
+    }
+    const isProtected=e=>protection(e).length>0;
     const matched={};
     const candidates=new Set();
     for(const selector of selectors){
@@ -68,7 +123,7 @@
     // A protected wrapper may contain safe individual controls, selected separately.
     const list=[...candidates];
     const hide=list.filter(e=>!isProtected(e));
-    return {credits,hide,blocked:list.filter(isProtected),matched};
+    return {credits,hide,blocked:list.filter(isProtected),matched,protection};
   }
   function hideTemporarily(nodes){
     const prior=new Map(); const apply=e=>{if(prior.has(e))return; prior.set(e,{value:e.style.getPropertyValue('visibility'),priority:e.style.getPropertyPriority('visibility')}); e.style.setProperty('visibility','hidden','important');};
