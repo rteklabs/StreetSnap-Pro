@@ -1,0 +1,39 @@
+importScripts('core.js');
+const C=globalThis.StreetSnapCore;
+const pending=new Set();
+chrome.action.onClicked.addListener(async tab=>{
+  try{
+    if(!tab.id || !C.mapsURL(tab.url))throw Error('Open Google Maps first.');
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['core.js','adapter.js','content.js']});
+    await chrome.action.setBadgeText({tabId:tab.id,text:''});
+  }catch(e){if(tab.id){await chrome.action.setBadgeText({tabId:tab.id,text:'!'});await chrome.action.setTitle({tabId:tab.id,title:String(e.message||e)});}}
+});
+async function active(tab){ const [a]=await chrome.tabs.query({active:true,windowId:tab.windowId}); const win=await chrome.windows.get(tab.windowId); return a?.id===tab.id && win.focused; }
+async function capture(msg,sender){
+  const t=sender.tab;
+  if(sender.id!==chrome.runtime.id || sender.frameId!==0 || !t?.id || !C.mapsURL(sender.url) || !C.mapsURL(msg.url) || new URL(sender.url).origin!==new URL(msg.url).origin || !C.parse(msg.url).pano || typeof msg.token!=='string')throw Error('Invalid capture request.');
+  if(pending.has(t.windowId))throw Error('Capture already running in this window.');
+  pending.add(t.windowId);
+  let restored=false;
+  try{
+    const s=C.settings(await chrome.storage.local.get(C.defaults));
+    if(!s.authorized)throw Error('Confirm permitted use in settings first.');
+    if(!await active(t))throw Error('Keep the Street View tab active.');
+    const data=await chrome.tabs.captureVisibleTab(t.windowId,{format:s.format,...(s.format==='jpeg'?{quality:100}:{})});
+    if(!await active(t))throw Error('Active tab changed; capture discarded.');
+    // Restore before starting the download. An expired or changed page must reject the frame.
+    const ack=await chrome.tabs.sendMessage(t.id,{type:'restore',token:msg.token,url:msg.url},{frameId:0});
+    restored=true;
+    if(!ack?.ok)throw Error('Scene changed or capture timed out; discarded.');
+    if(!data?.startsWith(`data:image/${s.format};`))throw Error('Browser returned an unexpected image.');
+    const id=await chrome.downloads.download({url:data,filename:C.filename(msg.url,s.format),saveAs:false,conflictAction:'uniquify'});
+    return {ok:true,id};
+  }finally{
+    pending.delete(t.windowId);
+    if(!restored)try{await chrome.tabs.sendMessage(t.id,{type:'restore',token:msg.token,url:msg.url},{frameId:0});}catch{}
+  }
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg?.type!=='capture')return false;
+  capture(msg,sender).then(reply,e=>reply({ok:false,error:String(e.message||e)}));return true;
+});

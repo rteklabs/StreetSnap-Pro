@@ -1,0 +1,45 @@
+(() => {
+  if(globalThis.__streetSnapPro){globalThis.__streetSnapPro.refresh();return;}
+  const C=globalThis.StreetSnapCore,A=globalThis.StreetSnapAdapter;
+  const host=document.createElement('div');host.id='streetsnap-pro-root';host.style.cssText='all:initial;position:fixed;top:12px;right:76px;z-index:2147483647;pointer-events:none;';
+  const shadow=host.attachShadow({mode:'open'});
+  shadow.innerHTML=`<style>
+    :host{color-scheme:dark} *{box-sizing:border-box} .row{display:flex;align-items:center;gap:6px;justify-content:flex-end;pointer-events:auto;font:600 13px system-ui;color:#f3f7fb} button,.compass{background:#142a3e;color:#f3f7fb;border:1px solid #52717e;border-radius:9px;padding:9px 11px;box-shadow:0 2px 9px #0005} button{cursor:pointer;font:inherit} button:hover{background:#245268} button:disabled{opacity:.5;cursor:wait} button:focus-visible{outline:2px solid #54e4d7} .camera{background:#126c67} .compass{font-variant-numeric:tabular-nums;min-width:95px;text-align:center;pointer-events:none} .panel,.status{pointer-events:auto;margin-top:8px;background:#142a3e;color:#f3f7fb;border:1px solid #52717e;border-radius:10px;padding:12px;font:13px/1.45 system-ui;width:290px;box-shadow:0 4px 20px #0006} .panel label{display:block;margin:9px 0} input,select{accent-color:#35c4b8} .panel p{color:#c0d4dc;margin:8px 0} a{color:#7be7de} .status{width:290px;margin-left:auto} [hidden]{display:none!important} .tools{display:flex;gap:6px}
+    </style><div class="row"><span class="compass" title="Heading reported by the Maps URL; can lag the camera.">—° Unknown</span><div class="tools"><button class="camera" title="Capture visible scene (authorized use only)" aria-label="Capture screenshot">📷 Snap</button><button class="gear" title="Settings" aria-label="Settings">⚙</button></div></div><div class="panel" hidden><strong>StreetSnap Pro · settings</strong><label>Format <select class="format"><option value="png">PNG (lossless)</option><option value="jpeg">JPG (quality 100)</option></select></label><label><input class="include" type="checkbox"> Include compass in image</label><p>Google prohibits ordinary Street View screenshots. Only enable capture if you have an independent legal right or authorization. Attribution stays visible. Rendered markers may remain.</p><label><input class="authorized" type="checkbox"> I have a permitted basis to capture</label><p><a href="https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view" target="_blank" rel="noopener noreferrer">Google imagery guidelines</a></p><button class="copy">Copy current Maps link</button> <button class="close">Close</button></div><div class="status" role="status" hidden></div>`;
+  document.documentElement.append(host);
+  const $=s=>shadow.querySelector(s), camera=$('.camera'), compass=$('.compass'), tools=$('.tools'), panel=$('.panel'), status=$('.status');
+  let settings=C.defaults, transaction=null,busy=false,statusTimer=null;
+  const say=message=>{status.textContent=message;status.hidden=false;clearTimeout(statusTimer);statusTimer=setTimeout(()=>status.hidden=true,7500);};
+  function refresh(){const info=C.parse(location.href);const on=C.mapsURL(location.href)&&info.pano;host.style.display=on?'block':'none';if(on)compass.textContent=C.headingLabel(info.heading);}
+  function sync(){ $('.format').value=settings.format;$('.include').checked=settings.includeCompass;$('.authorized').checked=settings.authorized; }
+  chrome.storage.local.get(C.defaults).then(v=>{settings=C.settings(v);sync();}).catch(e=>say(String(e)));
+  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'){const v={...settings};for(const k of Object.keys(C.defaults))if(changes[k])v[k]=changes[k].newValue;settings=C.settings(v);sync();}});
+  for(const [sel,key,field] of [['.format','format','value'],['.include','includeCompass','checked'],['.authorized','authorized','checked']])$(sel).addEventListener('change',async e=>{try{await chrome.storage.local.set({[key]:e.target[field]});}catch(err){say(String(err));}});
+  $('.gear').onclick=()=>panel.hidden=!panel.hidden;$('.close').onclick=()=>panel.hidden=true;
+  $('.copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);say('Maps link copied.');}catch{say('Clipboard unavailable; copy the address bar URL.');}};
+  function restore(token){if(transaction?.token!==token)return false;const tx=transaction;transaction=null;clearTimeout(tx.timer);tx.dom.restore();tools.hidden=false;compass.hidden=false;return true;}
+  chrome.runtime.onMessage.addListener((msg,sender,reply)=>{if(msg?.type==='restore'&&sender.id===chrome.runtime.id){const tx=transaction;const valid=tx?.token===msg.token&&tx.url===location.href&&msg.url===tx.url&&document.visibilityState==='visible'&&A.visible(tx.scene)&&tx.credits.every(A.visible);const done=restore(msg.token);reply({ok:!!valid&&done});}return false;});
+  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  camera.onclick=async()=>{
+    if(busy)return;
+    if(!settings.authorized){panel.hidden=false;say('Review the usage restriction and confirm a permitted basis first.');return;}
+    busy=true;camera.disabled=true;panel.hidden=true;status.hidden=true;
+    let token;
+    try{
+      const url=location.href, scene=A.scene();if(!C.parse(url).pano||!scene)throw Error('Street View scene not recognized. No image saved.');
+      const p=A.plan(scene);if(!p.credits.length)throw Error('Attribution not recognized. No image saved.');
+      const r=scene.getBoundingClientRect();if(r.width<innerWidth*.8||r.height<innerHeight*.8)throw Error('Expand Street View to fill the tab before capturing.');
+      token=crypto.randomUUID(); const dom=A.hideTemporarily(p.hide);
+      transaction={token,dom,url,scene,credits:p.credits,timer:setTimeout(()=>restore(token),6000)};
+      tools.hidden=true;compass.hidden=!settings.includeCompass;
+      await paint();
+      if(transaction?.token!==token||url!==location.href||document.visibilityState!=='visible'||!A.visible(scene)||!p.credits.every(A.visible))throw Error('Scene or credits changed; no image saved.');
+      const current=A.plan(scene);if(current.hide.length)throw Error('Controls changed during capture; retry.');
+      const response=await chrome.runtime.sendMessage({type:'capture',token,url});
+      if(!response?.ok)throw Error(response?.error||'Capture failed.');
+      say(`Download started · ${p.hide.length} DOM controls hidden. ${p.blocked.length?'Some protected controls retained. ':''}Unverified: rendered markers or other UI may remain. Check the saved file.`);
+    }catch(e){say(String(e.message||e));}finally{if(token)restore(token);busy=false;camera.disabled=false;}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&transaction)restore(transaction.token);});
+  globalThis.__streetSnapPro={refresh};refresh();setInterval(refresh,250);
+})();

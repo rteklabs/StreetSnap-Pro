@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "StreetSnap Pro",
+  "version": "0.1.0",
+  "description": "Street View heading, share link and authorized, best-effort viewport capture.",
+  "permissions": ["activeTab", "scripting", "storage", "downloads"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_title": "Activate StreetSnap Pro on Google Maps", "default_icon": {"16":"icons/16.png","32":"icons/32.png"}},
+  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"}
+}
