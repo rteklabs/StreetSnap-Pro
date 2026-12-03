@@ -46,9 +46,10 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
             assert f.suffix==('.jpg' if format=='jpeg' else '.png')
             print(f'PASS: {format}, compass={include}, {w}x{h}, DOM restored, canvas marker retained: {f.name}')
             return im
+        compass_box=page.locator('.compass').bounding_box();assert compass_box and compass_box['y']>=60
         a=snap('png');b=snap('jpeg',True)
         # Upper right compass is a dark patch in second capture, not in first.
-        w,h=a.size; assert a.getpixel((w-225,25))!=b.getpixel((w-225,25)) or a.getpixel((w-200,25))!=b.getpixel((w-200,25))
+        w,h=a.size; x=int(compass_box['x']+5);y=int(compass_box['y']+compass_box['height']/2);assert a.getpixel((x,y))!=b.getpixel((x,y))
         page.evaluate("document.querySelector('.scene-footer-container').remove()");camera.click();page.wait_for_function("document.querySelector('#streetsnap-pro-root').shadowRoot.querySelector('.status').textContent.includes('Attribution not recognized')");assert page.locator('.app-viewcard').is_visible();print('PASS: missing attribution blocks capture')
         assert worker.evaluate('''async()=> (await chrome.downloads.search({})).length''')==2
         print('PASS: settings persisted; two downloads only')
