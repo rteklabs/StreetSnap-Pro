@@ -41,3 +41,26 @@ test('genuine attribution container still blocks removal of children',()=>{
  const a=harness([c],[credit],{'[aria-label="Zoom in"]':[zoom]});const p=a.plan(c);
  assert.ok(p.blocked.includes(zoom));assert.equal(p.protection(zoom)[0],'inside credit 0');
 });
+
+test('observed consumer Maps container selectors hide whole controls while preserving credits',()=>{
+ const canvas=element(),credit=element({width:100,height:20});
+ const selectors=["div.C5SiJf[role=\"navigation\"]","div.F63Kk","div.GyRqef.RLEGzd","div.B5aTzc.bphBsc","div.TorxFf","div.PlF8V","button.S9kvJb[aria-label=\"Close\"]","div.b3vVFf","div.fBpDtb"];
+ const nodes=selectors.map(()=>element({width:100,height:40}));
+ const bySelector=Object.fromEntries(selectors.map((s,i)=>[s,[nodes[i]]]));
+ const a=harness([canvas],[credit],bySelector);const p=a.plan(canvas);
+ assert.equal(p.hide.length,nodes.length);assert.equal(p.blocked.length,0);
+ assert.ok(!p.hide.includes(credit));assert.ok(!p.hide.includes(canvas));
+ for(const s of selectors)assert.equal(p.matched[s],1);
+});
+test('observed parent container must remain if it contains an attribution element',()=>{
+ const canvas=element(),credit=element({width:100,height:20}),panel=element({width:400,height:120});
+ panel.contains=e=>e===credit;
+ const a=harness([canvas],[credit],{'div.C5SiJf[role="navigation"]':[panel]});
+ assert.ok(a.plan(canvas).blocked.includes(panel));assert.ok(!a.plan(canvas).hide.includes(panel));
+});
+test('observed right column must remain if it contains the scene',()=>{
+ const canvas=element(),credit=element({width:100,height:20}),column=element({width:48,height:720});
+ column.contains=e=>e===canvas;
+ const a=harness([canvas],[credit],{'div.TorxFf':[column]});
+ assert.ok(a.plan(canvas).blocked.includes(column));
+});
