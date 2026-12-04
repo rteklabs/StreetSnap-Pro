@@ -24,3 +24,5 @@ v0.1.6 adds actual consumer Maps container selectors from owner diagnostics for 
 v0.1.7: Settings > Inspect marker lets you select a remaining overlay and copy a structural hit-test report. Escape cancels; no capture or automatic removal occurs. A canvas-only hit does not establish renderer-baked graphics.
 
 v0.1.8 adds pointer-transparent geometry candidates to Inspect marker reports; no automatic marker removal.
+
+v0.1.9: Snap allows a 3.5-second settling period before capture; move the pointer into browser chrome and keep the panorama stationary. Transient POI markers may disappear, but this is not guaranteed. No camera rotation is performed.
