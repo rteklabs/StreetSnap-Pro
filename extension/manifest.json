@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StreetSnap Pro",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Street View heading, share link and authorized, best-effort viewport capture.",
   "permissions": ["activeTab", "scripting", "storage", "downloads"],
   "background": {"service_worker": "worker.js"},

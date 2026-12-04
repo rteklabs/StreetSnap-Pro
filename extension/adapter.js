@@ -70,6 +70,19 @@
     }
     return samples;
   }
+  function inspectPoint(x,y){
+    const canvas=scene();
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=innerWidth||y>=innerHeight)return {error:'Point outside viewport'};
+    const p=canvas?plan(canvas):null;
+    const stack=(document.elementsFromPoint?.(x,y)||[]).filter(e=>e.id!=='streetsnap-pro-root'&&!e.closest?.('#streetsnap-pro-root'));
+    const overlays=[];
+    for(const e of stack){
+      if(e===canvas)break;
+      if(!visible(e)||(canvas&&e.contains(canvas)))continue;
+      overlays.push({path:ancestry(e,6),protection:p?p.protection(e):[],recognizedControl:!!p?.hide.some(n=>n===e||n.contains(e))});
+    }
+    return {point:[Math.round(x),Math.round(y)],viewport:[innerWidth,innerHeight],sceneRecognized:!!canvas,canvasInHitStack:stack.includes(canvas),overlays:overlays.slice(0,20),note:'Hit testing may miss pointer-events:none or renderer-drawn graphics; absence of overlay is not proof of WebGL rendering.'};
+  }
   function diagnostics(){
     const canvases=[...document.querySelectorAll('canvas')];
     const s=scene(),p=s?plan(s):null;
@@ -131,5 +144,5 @@
     nodes.forEach(apply);
     return {restore(){for(const [e,p] of prior){if(e.style.getPropertyValue('visibility')==='hidden'&&e.style.getPropertyPriority('visibility')==='important'){if(p.value)e.style.setProperty('visibility',p.value,p.priority);else e.style.removeProperty('visibility');}}prior.clear();}};
   }
-  globalThis.StreetSnapAdapter={scene,plan,attribution,visible,hideTemporarily,diagnostics,coversViewport,fillsTab,largeSidePanels};
+  globalThis.StreetSnapAdapter={scene,plan,attribution,visible,hideTemporarily,diagnostics,coversViewport,fillsTab,largeSidePanels,inspectPoint};
 })();
