@@ -22,3 +22,5 @@ v0.1.5 refines generic Google Maps branding detection and adds per-element prote
 v0.1.6 adds actual consumer Maps container selectors from owner diagnostics for location card, minimap, right-side controls and imagery tray. Existing credit and canvas protection remains. Live clean-view results still require verification.
 
 v0.1.7: Settings > Inspect marker lets you select a remaining overlay and copy a structural hit-test report. Escape cancels; no capture or automatic removal occurs. A canvas-only hit does not establish renderer-baked graphics.
+
+v0.1.8 adds pointer-transparent geometry candidates to Inspect marker reports; no automatic marker removal.

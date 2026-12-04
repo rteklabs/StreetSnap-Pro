@@ -4,7 +4,7 @@ function element({left=0,top=0,width=1000,height=800,known=false,hidden=false}={
 }
 function harness(canvases,credits=[],bySelector={},hits=[]){
  const document={elementsFromPoint:()=>hits,querySelectorAll:s=>Object.hasOwn(bySelector,s)?bySelector[s]:s==='canvas'?canvases:s.includes('canvas.widget-scene-canvas')?canvases.filter(e=>e.known):s==='span,a,div,small'?[]:s.includes('.widget-legal')?credits:[]};
- const ctx=vm.createContext({document,innerWidth:1000,innerHeight:800,getComputedStyle:e=>({visibility:e.hidden?'hidden':'visible',display:'block',opacity:'1'})});
+ const ctx=vm.createContext({document,innerWidth:1000,innerHeight:800,getComputedStyle:e=>({visibility:e.hidden?'hidden':'visible',display:'block',opacity:'1',pointerEvents:e.pointerEvents||'auto'})});
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../extension/adapter.js'),'utf8'),ctx);
  return ctx.StreetSnapAdapter;
 }
@@ -68,3 +68,6 @@ test('observed right column must remain if it contains the scene',()=>{
 test('targeted marker inspection reports overlay before canvas',()=>{const c=element(),m=element({left:400,top:300,width:40,height:40});m.tagName='DIV';const a=harness([c],[],{},[m,c]);const p=a.inspectPoint(420,320);assert.equal(p.canvasInHitStack,true);assert.equal(p.overlays.length,1);assert.equal(p.overlays[0].path[0].tag,'div');assert.equal(p.overlays[0].recognizedControl,false);});
 test('targeted canvas-only hit is inconclusive, not proof of baked marker',()=>{const c=element();const p=harness([c],[],{},[c]).inspectPoint(500,400);assert.equal(p.overlays.length,0);assert.equal(p.canvasInHitStack,true);assert.match(p.note,/not proof/);});
 test('targeted inspector rejects invalid coordinates',()=>{assert.match(harness([element()]).inspectPoint(-1,20).error,/outside/);});
+
+test('geometry scan finds pointer-transparent marker outside hit stack',()=>{const c=element(),m=element({left:400,top:300,width:40,height:40});m.pointerEvents='none';m.tagName='IMG';const p=harness([c],[],{'*':[c,m]},[c]).inspectPoint(420,320);assert.equal(p.overlays.length,0);assert.equal(p.transparentGeometry.count,1);assert.equal(p.transparentGeometry.candidates[0].path[0].tag,'img');});
+test('geometry scan excludes distant and oversized nodes',()=>{const c=element(),m=element({left:10,top:10,width:40,height:40}),big=element();m.pointerEvents=big.pointerEvents='none';const p=harness([c],[],{'*':[c,m,big]},[c]).inspectPoint(420,320);assert.equal(p.transparentGeometry.count,0);});

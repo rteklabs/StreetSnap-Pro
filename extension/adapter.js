@@ -70,6 +70,18 @@
     }
     return samples;
   }
+  // Read-only geometry scan supplements hit testing for pointer-transparent overlays.
+  function transparentCandidates(x,y,canvas,p){
+    const found=[];
+    for(const e of document.querySelectorAll('*')){
+      if(e===canvas||e.contains(canvas)||canvas.contains(e)||e.id==='streetsnap-pro-root'||e.closest?.('#streetsnap-pro-root'))continue;
+      const r=e.getBoundingClientRect();
+      if(r.width<=0||r.height<=0||r.width>320||r.height>240||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
+      if(!visible(e)||getComputedStyle(e).pointerEvents!=='none')continue;
+      found.push({path:ancestry(e,6),protection:p.protection(e),pointerEvents:'none'});
+    }
+    return {count:found.length,candidates:found.slice(0,30)};
+  }
   function inspectPoint(x,y){
     const canvas=scene();
     if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=innerWidth||y>=innerHeight)return {error:'Point outside viewport'};
@@ -81,7 +93,7 @@
       if(!visible(e)||(canvas&&e.contains(canvas)))continue;
       overlays.push({path:ancestry(e,6),protection:p?p.protection(e):[],recognizedControl:!!p?.hide.some(n=>n===e||n.contains(e))});
     }
-    return {point:[Math.round(x),Math.round(y)],viewport:[innerWidth,innerHeight],sceneRecognized:!!canvas,canvasInHitStack:stack.includes(canvas),overlays:overlays.slice(0,20),note:'Hit testing may miss pointer-events:none or renderer-drawn graphics; absence of overlay is not proof of WebGL rendering.'};
+    return {point:[Math.round(x),Math.round(y)],viewport:[innerWidth,innerHeight],sceneRecognized:!!canvas,canvasInHitStack:stack.includes(canvas),overlays:overlays.slice(0,20),transparentGeometry:canvas?transparentCandidates(x,y,canvas,p):null,note:'Hit testing may miss pointer-events:none or renderer-drawn graphics; absence of overlay is not proof of WebGL rendering.'};
   }
   function diagnostics(){
     const canvases=[...document.querySelectorAll('canvas')];
